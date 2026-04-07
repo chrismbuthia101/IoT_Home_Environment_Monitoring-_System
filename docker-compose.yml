@@ -1,0 +1,108 @@
+version: '3.8'
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - mosquitto_data:/var/lib/mosquitto
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_pub -h localhost -t test -m 'health_check' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  edge-publisher:
+    build:
+      context: ./iot_device
+      dockerfile: Dockerfile.publisher
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    environment:
+      - MQTT_BROKER_HOST=mosquitto
+      - MQTT_BROKER_PORT=1883
+      - PUBLISH_INTERVAL_SECONDS=5
+      - BUFFER_DB_PATH=/app/data/buffer.db
+      - CONFIG_PATH=/app/config/production.yaml
+      - APP_ENV=production
+    volumes:
+      - edge_data:/app/data
+      - ./config:/app/config
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import edge.publisher; print(\"OK\")' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  modbus-server:
+    build:
+      context: ./iot_device
+      dockerfile: Dockerfile.modbus
+    command: python iot_device/modbus_server.py
+    ports:
+      - "5020:5020"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import socket; s=socket.socket(); s.connect((\"localhost\", 5020)); s.close()' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  aggregator:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      - MQTT_BROKER_HOST=mosquitto
+      - MQTT_BROKER_PORT=1883
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}
+      - API_PORT=8000
+      - CORS_ORIGINS=http://localhost:3000
+      - LOG_LEVEL=INFO
+      - APP_ENV=production
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  dashboard:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_SUPABASE_URL=${SUPABASE_URL}
+      - REACT_APP_SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}
+      - REACT_APP_API_URL=http://localhost:8000
+    depends_on:
+      aggregator:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:3000 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  mosquitto_data:
+  edge_data:
+
+networks:
+  default:
+    name: iot-environmental-monitoring

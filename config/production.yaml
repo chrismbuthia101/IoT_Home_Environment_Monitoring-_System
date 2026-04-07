@@ -1,0 +1,72 @@
+edge:
+  publish_interval_seconds: 2
+  mqtt:
+    host: mosquitto
+    port: 1883
+    keepalive: 60
+    qos: 1
+    client_id_prefix: edge-publisher
+  buffer:
+    db_path: /app/data/buffer.db
+    max_unpublished_rows: 50000
+
+server:
+  mqtt:
+    host: mosquitto
+    port: 1883
+  api:
+    port: 8000
+    cors_origins:
+      - http://localhost:3000
+      - https://your-domain.com
+  alerts:
+    deduplication_window_seconds: 300
+    rule_cache_ttl_seconds: 60
+  writer:
+    batch_window_ms: 200
+    device_offline_timeout_seconds: 30
+
+# Production sensor configuration
+sensors:
+  living_room:
+    humidity:
+      enabled: true
+      thresholds:
+        low: 35
+        high: 65
+    temperature:
+      enabled: true
+    motion:
+      enabled: true
+      detection_window_seconds: 30
+      trigger_probability: 0.10
+    air_quality:
+      enabled: true
+      ventilation:
+        auto_control: true
+        co2_thresholds:
+          high: 900
+          low: 550
+  bedroom:
+    temperature:
+      enabled: true
+    motion:
+      enabled: true
+      detection_window_seconds: 30
+      trigger_probability: 0.08
+  kitchen:
+    temperature:
+      enabled: true
+    air_quality:
+      enabled: true
+      ventilation:
+        auto_control: true
+        co2_thresholds:
+          high: 700
+          low: 450
+
+# Production logging
+logging:
+  level: INFO
+  format: json
+  file: /app/logs/iot-monitoring.log
