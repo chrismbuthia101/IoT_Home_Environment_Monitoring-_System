@@ -57,15 +57,22 @@ class MQTTSubscriber:
     
     async def _connect_aiomqtt(self):
         """Connect using aiomqtt (async)"""
-        self.client = aiomqtt.Client(
-            hostname=settings.mqtt_host,
-            port=settings.mqtt_port,
-            keepalive=settings.mqtt_keepalive,
-            client_id="server-subscriber"
-        )
+        client_kwargs = {
+            "hostname": settings.mqtt_host,
+            "port": settings.mqtt_port,
+            "keepalive": settings.mqtt_keepalive,
+            "client_id": "server-subscriber"
+        }
+        
+        # Add authentication if configured
+        if settings.mqtt_username and settings.mqtt_password:
+            client_kwargs["username"] = settings.mqtt_username
+            client_kwargs["password"] = settings.mqtt_password
+        
+        self.client = aiomqtt.Client(**client_kwargs)
         
         async with self.client:
-            await self.client.subscribe("home/#", qos=settings.mqtt_qos)
+            await self.client.subscribe("sensors/#", qos=settings.mqtt_qos)
             
             async for message in self.client.messages:
                 await self.handle_message(message.topic.value, message.payload.decode())
@@ -77,7 +84,7 @@ class MQTTSubscriber:
         def on_connect(client, userdata, flags, rc):
             if rc == 0:
                 logger.info("Paho MQTT client connected")
-                client.subscribe("home/#", qos=settings.mqtt_qos)
+                client.subscribe("sensors/#", qos=settings.mqtt_qos)
             else:
                 logger.error(f"Paho MQTT client failed to connect: {rc}")
         
@@ -90,6 +97,11 @@ class MQTTSubscriber:
             self.connected = False
         
         self.client = mqtt.Client(client_id="server-subscriber")
+        
+        # Add authentication if configured
+        if settings.mqtt_username and settings.mqtt_password:
+            self.client.username_pw_set(settings.mqtt_username, settings.mqtt_password)
+        
         self.client.on_connect = on_connect
         self.client.on_message = on_message
         self.client.on_disconnect = on_disconnect

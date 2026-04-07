@@ -1,4 +1,4 @@
-version: '3.8'
+version: "3.8"
 
 services:
   mosquitto:
@@ -8,10 +8,15 @@ services:
       - "9001:9001"
     volumes:
       - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - ./mosquitto/passwd:/mosquitto/config/passwd
       - mosquitto_data:/var/lib/mosquitto
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "mosquitto_pub -h localhost -t test -m 'health_check' || exit 1"]
+      test:
+        [
+          "CMD-SHELL",
+          "mosquitto_pub -h localhost -u iot_device -P iot_device_pass -t test -m 'health_check' || exit 1",
+        ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -26,6 +31,8 @@ services:
     environment:
       - MQTT_BROKER_HOST=mosquitto
       - MQTT_BROKER_PORT=1883
+      - MQTT_USERNAME=iot_device
+      - MQTT_PASSWORD=iot_device_pass
       - PUBLISH_INTERVAL_SECONDS=5
       - BUFFER_DB_PATH=/app/data/buffer.db
       - CONFIG_PATH=/app/config/production.yaml
@@ -35,7 +42,11 @@ services:
       - ./config:/app/config
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "python -c 'import edge.publisher; print(\"OK\")' || exit 1"]
+      test:
+        [
+          "CMD-SHELL",
+          'python -c ''import edge.publisher; print("OK")'' || exit 1',
+        ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -49,7 +60,11 @@ services:
       - "5020:5020"
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "python -c 'import socket; s=socket.socket(); s.connect((\"localhost\", 5020)); s.close()' || exit 1"]
+      test:
+        [
+          "CMD-SHELL",
+          'python -c ''import socket; s=socket.socket(); s.connect(("localhost", 5020)); s.close()'' || exit 1',
+        ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -66,6 +81,8 @@ services:
     environment:
       - MQTT_BROKER_HOST=mosquitto
       - MQTT_BROKER_PORT=1883
+      - MQTT_USERNAME=server
+      - MQTT_PASSWORD=server_pass
       - SUPABASE_URL=${SUPABASE_URL}
       - SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}
       - API_PORT=8000

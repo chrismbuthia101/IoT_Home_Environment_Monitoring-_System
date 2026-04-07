@@ -4,7 +4,7 @@ Humidity Sensor - Wraps existing Modbus client
 
 import logging
 from typing import Dict, Any
-from backend.modbus_client import get_client
+from ..modbus_client import get_client
 
 logger = logging.getLogger(__name__)
 

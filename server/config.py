@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     # MQTT Configuration
     mqtt_host: str = "localhost"
     mqtt_port: int = 1883
+    mqtt_username: str = None
+    mqtt_password: str = None
     mqtt_keepalive: int = 60
     mqtt_qos: int = 1
     
