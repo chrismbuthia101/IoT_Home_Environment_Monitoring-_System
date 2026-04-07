@@ -1,8 +1,71 @@
+# Dependencies
 node_modules/
 venv/
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
+.Python
+env/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Environment and sensitive files
 .env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.key
+*.pem
+*.crt
+*.p12
+
+# Mosquitto sensitive files
+mosquitto/passwd
+mosquitto/*.key
+mosquitto/*.crt
+mosquitto/*.pem
+
+# Database and data files
+*.db
+*.sqlite
+*.sqlite3
+data/
+logs/
+*.log
+
+# Build and distribution
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# IDE and editor files
 .DS_Store
 .vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS generated files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Supabase
 supabase/.temp/
+supabase/.branches/
+
+# Docker
+.dockerignore
+
+# Edge device data
+edge/buffer.db
+edge/data/
+
+# Temporary files
+*.tmp
+*.temp
+.cache/

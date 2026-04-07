@@ -1,11 +1,8 @@
-version: "3.8"
-
 services:
   mosquitto:
     image: eclipse-mosquitto:2.0
     ports:
       - "1883:1883"
-      - "9001:9001"
     volumes:
       - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf
       - ./mosquitto/passwd:/mosquitto/config/passwd
@@ -23,8 +20,8 @@ services:
 
   edge-publisher:
     build:
-      context: ./iot_device
-      dockerfile: Dockerfile.publisher
+      context: .
+      dockerfile: ./iot_device/Dockerfile.publisher
     depends_on:
       mosquitto:
         condition: service_healthy
@@ -53,11 +50,11 @@ services:
 
   modbus-server:
     build:
-      context: ./iot_device
-      dockerfile: Dockerfile.modbus
+      context: .
+      dockerfile: ./iot_device/Dockerfile.modbus
     command: python iot_device/modbus_server.py
     ports:
-      - "5020:5020"
+      - "5021:5020"
     restart: unless-stopped
     healthcheck:
       test:
@@ -71,8 +68,8 @@ services:
 
   aggregator:
     build:
-      context: ./server
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./server/Dockerfile
     depends_on:
       mosquitto:
         condition: service_healthy
